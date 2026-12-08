@@ -23,6 +23,10 @@ class ASRTimeoutError(ASRError):
     code = "timeout_error"
 
 
+class ASRIdleTimeoutError(ASRTimeoutError):
+    code = "provider_idle_timeout"
+
+
 class ASRProtocolError(ASRError):
     code = "protocol_error"
 
@@ -33,6 +37,14 @@ class ASRProviderError(ASRError):
     def __init__(self, message: str, *, provider_code: str | None = None) -> None:
         super().__init__(message)
         self.provider_code = provider_code
+
+
+class ASRTransportError(ASRProviderError):
+    code = "transport_error"
+
+
+class ASRRemoteTaskError(ASRProviderError):
+    code = "remote_task_failed"
 
 
 class ASRBackpressureError(ASRError):

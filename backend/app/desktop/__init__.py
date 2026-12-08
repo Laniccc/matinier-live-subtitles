@@ -1,0 +1,1 @@
+"""Isolated Windows sidecar transport."""

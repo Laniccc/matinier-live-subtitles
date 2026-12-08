@@ -29,6 +29,10 @@ class TranslationStateError(TranslationError):
     code = "translation_state_error"
 
 
+class TranslationTransportError(TranslationProviderError):
+    code = "translation_transport_error"
+
+
 class TranslationTimeoutError(TranslationError):
     code = "translation_timeout_error"
 

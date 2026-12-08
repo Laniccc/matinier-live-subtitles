@@ -7,7 +7,7 @@ from app.transcription.models import ASREvent, ASREventType
 class TranscriptReconciler:
     """Deterministically reconciles normalized ASR revisions by segment ID."""
 
-    def __init__(self, *, session_id: str) -> None:
+    def __init__(self, *, session_id: str, bounded: bool = False) -> None:
         if not session_id:
             raise ValueError("session_id is required")
         self._session_id = session_id
@@ -18,6 +18,11 @@ class TranscriptReconciler:
         self._seen_fingerprints: set[tuple[object, ...]] = set()
         self._final_order: dict[str, int] = {}
         self._next_final_order = 0
+        if bounded:
+            from app.captions.recent import RecentEvents
+            self._recent = RecentEvents()
+        else:
+            self._recent = None
 
     @property
     def active_draft_segments(self) -> tuple[CaptionEvent, ...]:
@@ -48,10 +53,9 @@ class TranscriptReconciler:
             raise ValueError("caption ASR event requires text")
         if not event.text.strip():
             return None
-        if event.provider_event_id in self._seen_provider_event_ids:
+        if self._recent is None and event.provider_event_id in self._seen_provider_event_ids:
             return None
 
-        self._seen_provider_event_ids.add(event.provider_event_id)
         fingerprint = (
             event.event_type,
             event.segment_id,
@@ -60,9 +64,14 @@ class TranscriptReconciler:
             event.end_time_ms,
             event.confidence,
         )
-        if fingerprint in self._seen_fingerprints:
-            return None
-        self._seen_fingerprints.add(fingerprint)
+        if self._recent is not None:
+            if not self._recent.accept(event.provider_event_id, fingerprint):
+                return None
+        else:
+            self._seen_provider_event_ids.add(event.provider_event_id)
+            if fingerprint in self._seen_fingerprints:
+                return None
+            self._seen_fingerprints.add(fingerprint)
 
         # A provider Final is authoritative for the remainder of the stream.
         if event.segment_id in self._final:
@@ -94,8 +103,19 @@ class TranscriptReconciler:
             self._next_final_order += 1
             self._final_order[caption.segment_id] = self._next_final_order
         else:
+            if self._recent is not None:
+                active_bytes = sum(4 * (len(key) + len(value.text)) + 512 for key, value in self._active.items() if key != caption.segment_id)
+                if ((caption.segment_id not in self._active and len(self._active) >= 1024)
+                        or active_bytes + 4 * (len(caption.segment_id) + len(caption.text)) + 512 > 512 * 1024):
+                    raise ValueError('caption_active_budget')
             self._active[caption.segment_id] = caption
         return caption
+
+    def release_persisted_final(self, segment_id: str) -> None:
+        if self._recent is not None:
+            self._final.pop(segment_id, None)
+            self._final_order.pop(segment_id, None)
+            self._last_revision.pop(segment_id, None)
 
     @classmethod
     def _sort_key(cls, caption: CaptionEvent) -> tuple[float, float, str]:

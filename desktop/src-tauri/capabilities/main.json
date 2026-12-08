@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "local-main",
+  "description": "Local application windows",
+  "windows": ["main"],
+  "permissions": ["allow-desktop-start", "allow-desktop-stop", "allow-desktop-poll", "allow-open-captions", "allow-open-settings", "allow-history-request", "allow-history-poll", "allow-history-complete", "allow-set-display"]
+}

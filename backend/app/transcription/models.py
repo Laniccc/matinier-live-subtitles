@@ -53,12 +53,18 @@ class TranscriptionMetrics:
     sent_audio_chunk_count: int = 0
     sent_audio_bytes: int = 0
     _final_latencies_ms: list[float] = field(default_factory=list, repr=False)
+    bounded_latency: bool = field(default=False, repr=False)
+    _final_latency_sum_ms: float = field(default=0.0, repr=False)
+    _final_latency_count: int = field(default=0, repr=False)
+    _first_final_latency_ms: float | None = field(default=None, repr=False)
 
     @property
     def average_final_latency_ms(self) -> float | None:
-        if not self._final_latencies_ms:
+        if not self.bounded_latency:
+            return sum(self._final_latencies_ms) / len(self._final_latencies_ms) if self._final_latencies_ms else None
+        if not self._final_latency_count:
             return None
-        return sum(self._final_latencies_ms) / len(self._final_latencies_ms)
+        return self._final_latency_sum_ms / self._final_latency_count
 
     def observe(
         self,
@@ -89,9 +95,14 @@ class TranscriptionMetrics:
         elif event.event_type is ASREventType.FINAL_RESULT:
             self.final_result_count += 1
             media_end_ms = float(event.end_time_ms or 0)
-            self._final_latencies_ms.append(
-                max(0.0, elapsed_ms - media_end_ms)
-            )
+            latency = max(0.0, elapsed_ms - media_end_ms)
+            if self.bounded_latency:
+                self._final_latency_sum_ms += latency
+                self._final_latency_count += 1
+                if self._first_final_latency_ms is None:
+                    self._first_final_latency_ms = latency
+            else:
+                self._final_latencies_ms.append(latency)
 
     def mark_audio_started(self, started_at_ms: float | None = None) -> None:
         if self.started_at_ms is None:

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-open-captions"
+description = "Enables the open_captions command without any pre-configured scope."
+commands.allow = ["open_captions"]
+
+[[permission]]
+identifier = "deny-open-captions"
+description = "Denies the open_captions command without any pre-configured scope."
+commands.deny = ["open_captions"]

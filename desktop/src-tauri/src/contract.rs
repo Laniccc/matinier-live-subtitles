@@ -1,0 +1,57 @@
+pub const PIPE_MAGIC: &[u8; 4] = b"MAT2";
+pub const PIPE_VERSION: u8 = 2;
+pub const PIPE_HEADER_BYTES: usize = 44;
+pub const PCM_METADATA_BYTES: usize = 20;
+pub const OUTPUT_HZ: usize = 16_000;
+pub const PCM_FRAME_MS: usize = 20;
+pub const PCM_SAMPLE_BYTES: usize = 2;
+pub const PCM_FRAME_SAMPLES: usize = OUTPUT_HZ * PCM_FRAME_MS / 1_000;
+pub const PCM_FRAME_BYTES: usize = PCM_FRAME_SAMPLES * PCM_SAMPLE_BYTES;
+pub const PACKETS_PER_SECOND: usize = 1_000 / PCM_FRAME_MS;
+pub const MAX_AUDIO_PACKET_BYTES: usize = PIPE_HEADER_BYTES + PCM_METADATA_BYTES + PCM_FRAME_BYTES;
+pub const PIPE_AUDIO_CREDIT: usize = 1;
+pub const CONTROL_SLOTS: usize = 8;
+pub const CONTROL_BODY_BYTES: usize = 4_096;
+
+pub const QPC_UNITS_PER_SECOND: u64 = 10_000_000;
+pub const MAX_AUDIO_AGE_MS: u64 = 750;
+pub const PIPE_DEADLINE_MS: u64 = 100;
+pub const SEND_DEADLINE_MS: u64 = 250;
+pub const AUDIO_RELEASE_TARGET_MS: u64 = 1_000;
+pub const CHILD_EXIT_TARGET_MS: u64 = 2_000;
+
+pub const INPUT_RATES_HZ: [usize; 3] = [44_100, 48_000, 96_000];
+pub const INPUT_CHANNEL_COUNTS: [usize; 4] = [1, 2, 6, 8];
+pub const MAX_INPUT_PACKET_MS: usize = 100;
+pub const RAW_POOL_SLOTS: usize = 10;
+pub const RAW_POOL_SLOT_BYTES: usize = 96_000 * PCM_FRAME_MS / 1_000 * 8 * 4;
+pub const RAW_POOL_BYTES: usize = RAW_POOL_SLOTS * RAW_POOL_SLOT_BYTES;
+pub const RESAMPLER_BYTES: usize = 128 * 1_024;
+pub const NORMALIZED_SLOTS: usize = 10;
+pub const PROVIDER_CHUNK_BYTES: usize = PCM_FRAME_BYTES * 5;
+pub const PROVIDER_QUEUE_SLOTS: usize = 5;
+pub const TRANSLATION_ENCODING_BYTES: usize = 20 * 1_024;
+pub const MANAGED_AUDIO_CONTENT_RESERVATION: usize = RAW_POOL_BYTES
+    + RESAMPLER_BYTES
+    + NORMALIZED_SLOTS * PCM_FRAME_BYTES
+    + 3 * MAX_AUDIO_PACKET_BYTES
+    + 2 * PROVIDER_CHUNK_BYTES * (1 + PROVIDER_QUEUE_SLOTS + 1)
+    + TRANSLATION_ENCODING_BYTES;
+pub const MANAGED_AUDIO_ALLOCATION_TARGET: usize = 1_024 * 1_024;
+
+pub const SNAPSHOT_MAX_ROWS: usize = 64;
+pub const SNAPSHOT_JSON_BYTES: usize = 12_288;
+pub const STDOUT_LINE_BYTES: usize = 16_384;
+pub const CREDENTIAL_KEY_BYTES: usize = 1_024;
+pub const CREDENTIAL_RESPONSE_BYTES: usize = 2_048;
+pub const CREDENTIAL_ACK_DEADLINE_MS: u64 = 5_000;
+
+const _: () = {
+    assert!(PACKETS_PER_SECOND == 50);
+    assert!(PCM_FRAME_BYTES == 640);
+    assert!(MAX_AUDIO_PACKET_BYTES == 704);
+    assert!(MANAGED_AUDIO_CONTENT_RESERVATION == 819_264);
+    assert!(MANAGED_AUDIO_ALLOCATION_TARGET - MANAGED_AUDIO_CONTENT_RESERVATION == 229_312);
+    assert!(SNAPSHOT_JSON_BYTES < STDOUT_LINE_BYTES);
+    assert!(CREDENTIAL_KEY_BYTES < CREDENTIAL_RESPONSE_BYTES);
+};

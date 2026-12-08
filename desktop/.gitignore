@@ -1,0 +1,7 @@
+/src-tauri/target/
+/src-tauri/gen/
+/runtime/
+/dist/
+/ui/dist/
+/ui/node_modules/
+/ui/local-defaults.json

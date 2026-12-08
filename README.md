@@ -1,5 +1,7 @@
 # LiveCaption Studio
 
+Windows 桌面字幕版支持 [安装与迁移](desktop/README.md#安装到另一台电脑)。在源码工作区使用 [start_desktop.cmd](start_desktop.cmd) 启动。
+
 ## Private Meeting Assistant
 
 > 当前源码中的私人会议助手已统一为标准插件 `com.matinier.meeting-assistant@1.0.0`，不再使用独立会议卡片。

@@ -13,7 +13,12 @@ class SpeechTranslationProvider(ABC):
 
     @abstractmethod
     async def send_audio(self, pcm: bytes) -> None:
-        """Send one ordered PCM16 audio chunk."""
+        """Send one ordered PCM16 audio chunk.
+
+        Opt-in borrowed implementations accept a read-only view and must
+        release application-managed references before returning or raising.
+        The session owns the slot and aborts the transport on a send deadline.
+        """
 
     @abstractmethod
     async def finish(self) -> None:

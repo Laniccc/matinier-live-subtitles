@@ -1,0 +1,64 @@
+:root { font-family: "Segoe UI", sans-serif; color: #eaf2f2; background: #101a1c; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { min-height: 100vh; padding: 24px; max-width: 840px; margin: auto; }
+header, footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+header strong { letter-spacing: .03em; font-size: 18px; }
+section { margin-top: 32px; }
+h1 { font-size: 26px; margin: 0 0 18px; }
+p, label { color: #b7c9c8; line-height: 1.6; }
+label { display: grid; gap: 8px; max-width: 400px; }
+input, select { background: #1e3032; color: white; border: 1px solid #506565; border-radius: 8px; padding: 10px; }
+button { border: 0; border-radius: 8px; padding: 10px 16px; font-weight: 600; background: #a8e4ce; color: #10261f; cursor: pointer; }
+button:disabled { opacity: .5; cursor: default; }
+button.stop { background: #f2d1c2; color: #532d21; }
+.buttons { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.subtitle { padding: 24px; border-radius: 14px; background: #172426; min-height: 130px; }
+.caption p { color: #f2f8f6; font-size: 22px; margin: 8px 0; }
+.caption .translation { color: #b3e1d2; font-size: 20px; }
+.empty { margin: 0; }
+footer { margin-top: 24px; font-size: 14px; }
+:root:has(.captions-window) { background: #101a1c; }
+:root:has(.captions-window.background-light) { background: #253638; }
+.captions-window {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) 30px;
+  align-items: center;
+  gap: 8px;
+  height: 100vh;
+  min-height: 0;
+  padding: 5px 7px;
+  overflow: hidden;
+  background: #101a1c;
+  text-shadow: 0 1px 3px #000;
+}
+.captions-window.background-light { background: #253638; }
+.caption-grip { align-self: stretch; display: grid; place-items: center; color: #8aaca5; cursor: grab; user-select: none; }
+.overlay-copy { display: grid; gap: 2px; overflow: hidden; text-align: center; }
+.overlay-lane {
+  height: 2lh;
+  overflow: hidden;
+  overflow-anchor: none;
+  line-height: 1.2;
+}
+.overlay-lane > div { min-height: 100%; align-content: end; }
+.overlay-copy p {
+  overflow-wrap: anywhere;
+  margin: 0;
+  line-height: 1.2;
+}
+.overlay-source { color: #f5fbfa; font-size: 20px; font-weight: 600; }
+.overlay-translation { color: #b8eddd; font-size: 18px; }
+.overlay-notice { color: #dae6e4; font-size: 15px; }
+.font-small .overlay-source { font-size: 17px; }
+.font-small .overlay-translation { font-size: 16px; }
+.font-large .overlay-source { font-size: 22px; }
+.font-large .overlay-translation { font-size: 20px; }
+.overlay-actions { display: grid; gap: 2px; }
+.overlay-actions button { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; background: transparent; color: #d4e7e3; font-size: 21px; line-height: 1; }
+.overlay-actions button + button { font-size: 12px; color: #f2d1c2; }
+.overlay-actions button:hover:not(:disabled), .overlay-actions button:focus-visible { background: #314448; }
+.preferences { display: flex; gap: 16px; margin-top: 20px; }
+.font-small .caption p { font-size: 18px; }
+.font-large .caption p { font-size: 28px; }
+.background-light .subtitle { background: rgba(23,36,38,.65); }

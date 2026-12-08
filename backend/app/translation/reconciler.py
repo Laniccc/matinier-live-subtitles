@@ -17,6 +17,7 @@ class TranslationReconciler:
         session_id: str,
         source_language: str,
         target_language: str,
+        bounded: bool = False,
     ) -> None:
         self._session_id = session_id
         self._source_language = source_language
@@ -25,6 +26,11 @@ class TranslationReconciler:
         self._final: set[str] = set()
         self._seen_event_ids: set[str] = set()
         self._seen_fingerprints: set[tuple[object, ...]] = set()
+        if bounded:
+            from app.captions.recent import RecentEvents
+            self._recent = RecentEvents()
+        else:
+            self._recent = None
 
     def consume(
         self,
@@ -41,9 +47,8 @@ class TranslationReconciler:
             raise ValueError("translation event requires text")
         if not event.text.strip():
             return None
-        if event.provider_event_id in self._seen_event_ids:
+        if self._recent is None and event.provider_event_id in self._seen_event_ids:
             return None
-        self._seen_event_ids.add(event.provider_event_id)
         fingerprint = (
             event.event_type,
             event.segment_id,
@@ -51,9 +56,18 @@ class TranslationReconciler:
             event.begin_time_ms,
             event.end_time_ms,
         )
-        if fingerprint in self._seen_fingerprints:
-            return None
-        self._seen_fingerprints.add(fingerprint)
+        if self._recent is not None:
+            if not self._recent.accept(event.provider_event_id, fingerprint):
+                return None
+            if event.segment_id not in self._last_revision:
+                used = sum(4 * len(key) + 128 for key in self._last_revision)
+                if len(self._last_revision) >= 1024 or used + 4 * len(event.segment_id) + 128 > 512 * 1024:
+                    raise ValueError('translation_active_budget')
+        else:
+            self._seen_event_ids.add(event.provider_event_id)
+            if fingerprint in self._seen_fingerprints:
+                return None
+            self._seen_fingerprints.add(fingerprint)
         if event.segment_id in self._final:
             return None
 
@@ -81,3 +95,8 @@ class TranslationReconciler:
         if caption.is_final:
             self._final.add(event.segment_id)
         return caption
+
+    def release_persisted_final(self, segment_id: str) -> None:
+        if self._recent is not None:
+            self._final.discard(segment_id)
+            self._last_revision.pop(segment_id, None)
