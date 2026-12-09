@@ -227,6 +227,7 @@ pub fn listening_error(state: RunState) -> Option<&'static str> {
     Some(match state {
         RunState::Failed(Error::Audio(AudioError::NoEndpoint)) => "audio_no_endpoint",
         RunState::Failed(Error::Audio(AudioError::UnsupportedFormat)) => "audio_format",
+        RunState::Failed(Error::Audio(AudioError::LoopbackInterfaceUnavailable)) => "audio_loopback_unavailable",
         RunState::Failed(Error::Audio(AudioError::ServiceInterrupted)) => "audio_service",
         RunState::Failed(Error::Audio(AudioError::Timestamp | AudioError::Discontinuity | AudioError::Drift)) => "audio_timing",
         RunState::Failed(Error::Audio(AudioError::Expired | AudioError::PoolFull) | Error::Expired | Error::NoCredit | Error::QueueFull) => "audio_backpressure",

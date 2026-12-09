@@ -7,12 +7,14 @@ use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
 use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_FriendlyName;
-use windows::Win32::Foundation::{CloseHandle, HANDLE, PROPERTYKEY, WAIT_OBJECT_0, WAIT_TIMEOUT};
+use windows::Win32::Foundation::{CloseHandle, E_NOINTERFACE, HANDLE, PROPERTYKEY, WAIT_OBJECT_0, WAIT_TIMEOUT};
 use windows::Win32::Media::Audio::{
-    AUDCLNT_E_DEVICE_INVALIDATED, AUDCLNT_E_RESOURCES_INVALIDATED, AUDCLNT_E_SERVICE_NOT_RUNNING,
+    AUDCLNT_E_DEVICE_INVALIDATED, AUDCLNT_E_RAW_MODE_UNSUPPORTED, AUDCLNT_E_RESOURCES_INVALIDATED,
+    AUDCLNT_E_SERVICE_NOT_RUNNING,
     AUDCLNT_S_BUFFER_EMPTY, AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_EVENTCALLBACK,
-    AUDCLNT_STREAMFLAGS_LOOPBACK, DEVICE_STATE, DEVICE_STATE_ACTIVE, EDataFlow, ERole,
-    IAudioCaptureClient, IAudioClient, IMMDevice, IMMDeviceEnumerator, IMMNotificationClient,
+    AUDCLNT_STREAMFLAGS_LOOPBACK, AUDCLNT_STREAMOPTIONS_RAW, AudioCategory_Other,
+    AudioClientProperties, DEVICE_STATE, DEVICE_STATE_ACTIVE, EDataFlow, ERole,
+    IAudioCaptureClient, IAudioClient, IAudioClient2, IMMDevice, IMMDeviceEnumerator, IMMNotificationClient,
     IMMNotificationClient_Impl, MMDeviceEnumerator, PKEY_AudioEngine_DeviceFormat,
     PKEY_AudioEngine_OEMFormat, WAVEFORMATEX, WAVEFORMATEXTENSIBLE, eConsole, eRender,
 };
@@ -440,6 +442,52 @@ fn native_error(code: HRESULT) -> AudioError {
     }
 }
 
+fn loopback_error(error: windows::core::Error) -> AudioError {
+    match error.code() {
+        E_NOINTERFACE | AUDCLNT_E_RAW_MODE_UNSUPPORTED => AudioError::LoopbackInterfaceUnavailable,
+        code => native_error(code),
+    }
+}
+
+fn open_loopback(
+    endpoint: &IMMDevice,
+    available: &Event,
+    use_raw: bool,
+) -> AudioResult<(IAudioClient, IAudioCaptureClient, InputFormat)> {
+    let audio: IAudioClient = if use_raw {
+        let client: IAudioClient2 = unsafe { endpoint.Activate(CLSCTX_ALL, None) }
+            .map_err(loopback_error)?;
+        let properties = AudioClientProperties {
+            cbSize: std::mem::size_of::<AudioClientProperties>() as u32,
+            bIsOffload: false.into(),
+            eCategory: AudioCategory_Other,
+            Options: AUDCLNT_STREAMOPTIONS_RAW,
+        };
+        unsafe { client.SetClientProperties(&properties) }.map_err(loopback_error)?;
+        // IAudioClient2 inherits these methods. Reuse its vtable without querying
+        // IAudioClient from a device that may have just rejected that interface.
+        (*client).clone()
+    } else {
+        unsafe { endpoint.Activate(CLSCTX_ALL, None) }.map_err(loopback_error)?
+    };
+    let raw = TaskMem::new(unsafe { audio.GetMixFormat() }.map_err(loopback_error)?)?;
+    let format = input_format(&raw)?;
+    unsafe {
+        audio.Initialize(
+            AUDCLNT_SHAREMODE_SHARED,
+            AUDCLNT_STREAMFLAGS_LOOPBACK | AUDCLNT_STREAMFLAGS_EVENTCALLBACK,
+            0,
+            0,
+            raw.0.as_ptr(),
+            None,
+        )
+    }
+    .map_err(loopback_error)?;
+    unsafe { audio.SetEventHandle(available.0) }.map_err(loopback_error)?;
+    let client = unsafe { audio.GetService::<IAudioCaptureClient>() }.map_err(loopback_error)?;
+    Ok((audio, client, format))
+}
+
 fn input_format(raw: &TaskMem<WAVEFORMATEX>) -> AudioResult<InputFormat> {
     const PCM: GUID = GUID::from_u128(0x00000001_0000_0010_8000_00aa00389b71);
     const FLOAT: GUID = GUID::from_u128(0x00000003_0000_0010_8000_00aa00389b71);
@@ -586,25 +634,13 @@ fn capture(wake: &Arc<Wake>) -> AudioResult<()> {
     wake.control.shared.epoch.check()?;
     *lock(&wake.label) = Some(friendly_name(&endpoint));
     let available = Event::new(false)?;
-    let audio: IAudioClient = unsafe { endpoint.Activate(CLSCTX_ALL, None) }
-        .map_err(|error| native_error(error.code()))?;
-    let raw =
-        TaskMem::new(unsafe { audio.GetMixFormat() }.map_err(|error| native_error(error.code()))?)?;
-    let format = input_format(&raw)?;
-    unsafe {
-        audio.Initialize(
-            AUDCLNT_SHAREMODE_SHARED,
-            AUDCLNT_STREAMFLAGS_LOOPBACK | AUDCLNT_STREAMFLAGS_EVENTCALLBACK,
-            0,
-            0,
-            raw.0.as_ptr(),
-            None,
-        )
-    }
-    .map_err(|error| native_error(error.code()))?;
-    unsafe { audio.SetEventHandle(available.0) }.map_err(|error| native_error(error.code()))?;
-    let client = unsafe { audio.GetService::<IAudioCaptureClient>() }
-        .map_err(|error| native_error(error.code()))?;
+    let (audio, client, format) = match open_loopback(&endpoint, &available, false) {
+        Err(AudioError::LoopbackInterfaceUnavailable) => {
+            wake.control.shared.epoch.check()?;
+            open_loopback(&endpoint, &available, true)?
+        }
+        result => result?,
+    };
     let mut driver = Driver {
         client,
         data: null_mut(),

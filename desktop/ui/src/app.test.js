@@ -213,11 +213,12 @@ test('listener uses the verified configuration and shows the runtime failure', a
   t.after(() => dom.window.close());
   let started;
   let display;
+  let listeningError = 'audio_service';
   const verified = {workspace:'example-workspace',region:'beijing',source:'ja',target:null};
   dom.window.__TAURI__={core:{invoke:async (name, args) => {
     if (name === 'set_display') { display = args; return null; }
     if (name === 'desktop_poll') return started
-      ? {state:'error',events:[],can_start:true,listening_error:'audio_service'}
+      ? {state:'error',events:[],can_start:true,listening_error:listeningError}
       : {state:'stopped',epoch:'verify-epoch',events:[],can_start:true,is_verify:true,verified_config:verified};
     if (name === 'desktop_start') { started = args.config; return '正在准备监听'; }
   }}};
@@ -233,4 +234,7 @@ test('listener uses the verified configuration and shows the runtime failure', a
   assert.deepEqual({...started}, verified);
   assert.match(dom.window.document.querySelector('footer').textContent, /Windows 音频服务已中断/);
   assert.doesNotMatch(dom.window.document.querySelector('footer').textContent, /正在准备监听/);
+  listeningError = 'audio_loopback_unavailable';
+  await new Promise(resolve => setTimeout(resolve,300));
+  assert.match(dom.window.document.querySelector('footer').textContent, /关闭该设备的音频增强/);
 });

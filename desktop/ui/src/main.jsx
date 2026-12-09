@@ -11,6 +11,7 @@ const defaultWorkspace = typeof __MATINIER_DEFAULT_WORKSPACE__ === 'string' ? __
 const listeningErrors = {
   audio_no_endpoint: '没有可用的默认播放设备。',
   audio_format: '默认播放设备的混音格式暂不支持。',
+  audio_loopback_unavailable: '默认播放设备无法提供系统音频回环。请关闭该设备的音频增强，或切换播放设备后重试。',
   audio_service: 'Windows 音频服务已中断。',
   audio_timing: '系统音频时间戳不连续，监听已停止。',
   audio_backpressure: '音频处理未能及时跟上播放，监听已停止。',

@@ -1,5 +1,9 @@
 # Matinier
 
+**给 Windows 正在播放的声音加上实时双语字幕。**
+
+[Windows x64 安装包与发布记录](https://github.com/Laniccc/Matinier/releases)
+
 Matinier 把正在播放或采集的音频变成实时字幕，并可同时显示原文和译文。Windows 桌面版适合边看视频、直播或会议边读字幕。Web 工作台还支持回看、校对和导出台本，把会议与课程内容整理成带出处的文档。
 
 | 使用场景 | 入口 | 主要功能 |

@@ -19,6 +19,7 @@ pub enum AudioError {
     PoolFull,
     Truncated,
     CaptureFailed,
+    LoopbackInterfaceUnavailable,
     ReleaseFailed,
     StopFailed,
     Clock,
