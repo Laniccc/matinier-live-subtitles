@@ -71,3 +71,7 @@ Pop-Location
 - Windows 桌面版使用 Tauri、WASAPI、Python Sidecar 和 SQLite。参见 [桌面版构建与运行](desktop/README.md)、[桌面源码](desktop/src-tauri/)和 [Sidecar 源码](backend/app/desktop/)。
 - Web 工作台使用 Next.js、FastAPI、LiveKit 和 SQLite。参见 [系统架构](docs/architecture.md)、[API 与事件协议](docs/api-events.md)和 [阶段记录](docs/stage-records.md)。
 - 会议助手的实现和验收资料见 [案例分析](docs/meeting-agent-case-study.md)和 [发布清单](docs/agent-product-release-checklist.md)。
+
+## 致谢
+
+[OpenAI Codex](https://openai.com/codex/) 协助开发 Windows 桌面版的音频兼容性回退、测试和发布准备。
