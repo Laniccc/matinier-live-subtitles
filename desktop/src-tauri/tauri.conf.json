@@ -8,9 +8,9 @@
     "withGlobalTauri": true,
     "security": { "csp": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' asset:; connect-src ipc: http://ipc.localhost" },
     "windows": [
-      { "label": "main", "title": "Matinier", "url": "index.html", "width": 860, "height": 700 },
-      { "label": "captions", "title": "字幕", "url": "index.html?window=captions", "width": 640, "height": 114, "visible": false, "alwaysOnTop": true, "decorations": false, "shadow": false, "resizable": false, "skipTaskbar": true },
-      { "label": "settings", "title": "密钥设置", "url": "index.html?window=settings", "width": 600, "height": 520, "visible": false }
+      { "label": "main", "title": "Matinier", "url": "index.html", "width": 860, "height": 700, "theme": "Light", "backgroundColor": "#f4f7f6" },
+      { "label": "captions", "title": "字幕", "url": "index.html?window=captions", "width": 640, "height": 114, "visible": false, "alwaysOnTop": true, "decorations": false, "shadow": false, "resizable": false, "skipTaskbar": true, "transparent": true, "noRedirectionBitmap": true },
+      { "label": "settings", "title": "密钥设置", "url": "index.html?window=settings", "width": 600, "height": 520, "visible": false, "theme": "Light", "backgroundColor": "#f4f7f6" }
     ]
   },
   "bundle": { "active": false }

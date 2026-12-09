@@ -28,7 +28,7 @@ pub struct ShellState {
 
 impl Default for ShellState {
     fn default() -> Self {
-        Self { host: Mutex::new(Host::new()), stop: StopControl::default(), run: Mutex::new(None), endpoint: Arc::new(Mutex::new("正在查询默认播放设备".into())), endpoint_refresh: Arc::new(AtomicBool::new(false)), endpoint_checked: Mutex::new(None), verifying: AtomicBool::new(false), verification_at: Mutex::new(None), verification_config: Mutex::new(None), quitting: AtomicBool::new(false), text: Mutex::new(TextFanout::default()), history: Mutex::new(None), display: Mutex::new(("medium".into(), "normal".into())) }
+        Self { host: Mutex::new(Host::new()), stop: StopControl::default(), run: Mutex::new(None), endpoint: Arc::new(Mutex::new("正在查询默认播放设备".into())), endpoint_refresh: Arc::new(AtomicBool::new(false)), endpoint_checked: Mutex::new(None), verifying: AtomicBool::new(false), verification_at: Mutex::new(None), verification_config: Mutex::new(None), quitting: AtomicBool::new(false), text: Mutex::new(TextFanout::default()), history: Mutex::new(None), display: Mutex::new(("medium".into(), "translucent".into())) }
     }
 }
 
@@ -147,7 +147,7 @@ pub fn history_complete(window: WebviewWindow, state: State<'_, ShellState>, epo
 #[tauri::command]
 pub fn set_display(window: WebviewWindow, state: State<'_, ShellState>, font_size: String, background: String) -> Result<(), &'static str> {
     allowed(&window, &["main"])?;
-    if !["small","medium","large"].contains(&font_size.as_str()) || !["normal","light"].contains(&background.as_str()) { return Err("invalid_display"); }
+    if !["small","medium","large"].contains(&font_size.as_str()) || !["translucent","transparent"].contains(&background.as_str()) { return Err("invalid_display"); }
     *lock(&state.display) = (font_size, background);
     Ok(())
 }

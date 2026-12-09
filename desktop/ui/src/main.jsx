@@ -43,8 +43,8 @@ const translationErrors = {
 
 function ConnectionFields({ config, setConfig }) {
   return <div className="connection-fields">
-    <label>百炼 Workspace ID <input value={config.workspace} onChange={e => setConfig({...config, workspace:e.target.value})} /></label>
-    <p>填写百炼控制台中的业务空间 ID，不是本地文件夹路径。地域需与该空间及 API Key 一致。</p>
+    <label className="workspace-field">百炼 Workspace ID <input value={config.workspace} onChange={e => setConfig({...config, workspace:e.target.value})} /></label>
+    <p className="field-hint">请填写百炼控制台的业务空间 ID，并选择与该空间和 API Key 一致的地域。</p>
     <label>地域 <select value={config.region} onChange={e => setConfig({...config, region:e.target.value})}><option value="beijing">北京</option><option value="singapore">新加坡</option></select></label>
     <label>源语言 <select value={config.source} onChange={e => setConfig({...config, source:e.target.value})}><option value="en">英语</option><option value="zh">中文</option><option value="ja">日语</option></select></label>
     <label>翻译语言 <select value={config.target || ''} onChange={e => setConfig({...config, target:e.target.value || null})}><option value="zh">中文</option><option value="en">英语</option><option value="ja">日语</option><option value="">仅源文</option></select></label>
@@ -122,7 +122,7 @@ function App() {
   const [credentialStatus, setCredentialStatus] = useState('unknown');
   const [historyEpoch, setHistoryEpoch] = useState('');
   const [fontSize, setFontSize] = useState('medium');
-  const [background, setBackground] = useState('normal');
+  const [background, setBackground] = useState('translucent');
   const bridge = useRef(null);
   const historyMode = useRef(false);
   const appliedVerification = useRef(null);
@@ -144,7 +144,7 @@ function App() {
           setConfig(result.verified_config);
         }
         setFontSize(result.font_size || 'medium');
-        setBackground(result.background || 'normal');
+        setBackground(result.background === 'transparent' ? 'transparent' : 'translucent');
         if (!historyMode.current && result.epoch && !result.is_verify && bridge.current?.epoch !== result.epoch) {
           setHistoryEpoch(result.epoch);
           bridge.current?.dispose();
@@ -214,16 +214,16 @@ function App() {
   }
   const texts = rows.filter(row => row.lane === 'source');
   const translations = rows.filter(row => row.lane === 'translation');
-  return <main className={`font-${fontSize} background-${background}`}>
+  return <main className={`app-window font-${fontSize}`}>
     <header><strong>Matinier</strong><button className="stop" onClick={stop}>停止监听</button></header>
     {surface === 'settings' ? <section>
       <h1>百炼密钥</h1>
       <p>密钥由本机 Windows 凭据管理器保护。输入窗口不会预填已有密钥。</p>
       <p>当前状态：{({unknown:'尚未检查',configured:'已配置',missing:'未配置',error:'不可用'})[credentialStatus]}</p>
-      <div className="buttons"><button onClick={() => action('credential_setup')}>配置密钥</button><button onClick={() => action('credential_replace')}>替换密钥</button><button onClick={() => action('credential_delete')}>删除密钥</button></div>
+      <div className="buttons"><button className="secondary" onClick={() => action('credential_setup')}>配置密钥</button><button className="secondary" onClick={() => action('credential_replace')}>替换密钥</button><button className="stop" onClick={() => action('credential_delete')}>删除密钥</button></div>
       <p>连接验证不采集音频，可能建立云会话并产生费用。</p>
       <ConnectionFields config={config} setConfig={setConfig} />
-      <button onClick={() => action('credential_verify', { config })} disabled={status.can_start === false}>验证连接</button>
+      <button className="verify" onClick={() => action('credential_verify', { config })} disabled={status.can_start === false}>验证连接</button>
       {status.verification && <p role="status">{({pending:'正在验证连接', source_and_translation_ready:'源识别和翻译连接成功', source_ready:'源识别连接成功', source_ready_translation_failed:'源识别连接成功，翻译连接失败；请检查翻译模型权限。', credential_unavailable:'无法读取密钥，请重新配置密钥后再试。', sidecar_unavailable:'本地服务初始化失败，请重试并检查试用目录是否完整。', source_failed:'源识别连接失败。请核对 Workspace ID、地域、API Key 和模型权限，并检查网络。', timeout:'连接验证超时，请检查网络和地域后重试。', cleanup_failed:'连接清理未完成，请关闭并重新打开程序。', failed:'连接验证失败。请核对 Workspace ID、地域、API Key 和模型权限，并检查网络。', cancelled:'连接验证已取消'})[status.verification] || listeningErrors[status.verification]} {status.verification_at ? new Date(status.verification_at).toLocaleString() : ''}</p>}
     </section> : <>
       {surface === 'main' && <section>
@@ -231,11 +231,18 @@ function App() {
         <p>当前默认播放设备：{status.endpoint || '无可用设备'}</p>
         <p>音频将发送至你配置的百炼账户，本机保存最终字幕文字。</p>
         <ConnectionFields config={config} setConfig={setConfig} />
-        <div className="buttons"><button onClick={start} disabled={status.can_start === false}>开始监听</button><button onClick={() => action('open_captions')}>打开字幕窗</button><button onClick={() => action('open_settings')}>密钥设置</button></div>
-        <label>历史会话 ID <input value={historyEpoch} onChange={e => setHistoryEpoch(e.target.value)} /></label>
-        <button onClick={history}>载入历史字幕</button>
+        <div className="buttons"><button onClick={start} disabled={status.can_start === false}>开始监听</button><button className="secondary" onClick={() => action('open_captions')}>打开字幕窗</button><button className="secondary" onClick={() => action('open_settings')}>密钥设置</button></div>
+        <div className="utility-controls">
+          <div className="history-controls">
+            <label>历史会话 ID <input value={historyEpoch} onChange={e => setHistoryEpoch(e.target.value)} /></label>
+            <button className="secondary" onClick={history}>载入历史字幕</button>
+          </div>
+          <div className="preferences">
+            <label>字幕字号 <select value={fontSize} onChange={e => { setFontSize(e.target.value); action('set_display', {fontSize:e.target.value, background}); }}><option value="small">小</option><option value="medium">中</option><option value="large">大</option></select></label>
+            <label>字幕浮窗底色 <select value={background} onChange={e => { setBackground(e.target.value); action('set_display', {fontSize, background:e.target.value}); }}><option value="translucent">半透明</option><option value="transparent">全透明</option></select></label>
+          </div>
+        </div>
         {status.needs_snapshot && <p>部分字幕需要从本机历史恢复。</p>}
-        <div className="preferences"><label>字幕字号 <select value={fontSize} onChange={e => { setFontSize(e.target.value); invoke('set_display', {fontSize:e.target.value, background}); }}><option value="small">小</option><option value="medium">中</option><option value="large">大</option></select></label><label>字幕底色 <select value={background} onChange={e => { setBackground(e.target.value); invoke('set_display', {fontSize, background:e.target.value}); }}><option value="normal">深色</option><option value="light">柔和</option></select></label></div>
       </section>}
       <section className="subtitle" aria-live="polite">
         {texts.length ? texts.map(row => <div className="caption" key={row.segment_id}><p>{row.text}</p>{translations.filter(t => t.source_segment_ids?.includes(row.segment_id)).map(t => <p className="translation" key={t.segment_id}>{t.text}</p>)}</div>) : <p className="empty">等待字幕</p>}

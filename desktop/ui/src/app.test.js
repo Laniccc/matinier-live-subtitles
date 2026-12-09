@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { build } from 'esbuild';
 import { JSDOM } from '../../../frontend/node_modules/jsdom/lib/api.js';
 
@@ -81,6 +82,8 @@ test('caption window suspends polling when hidden and resumes after reopening', 
 });
 
 test('compact overlay rolls new sentences and retains captions through polling failures', async t => {
+  const native = JSON.parse(await readFile(new URL('../../src-tauri/tauri.conf.json', import.meta.url)));
+  assert.equal(native.app.windows.find(window => window.label === 'captions').transparent, true);
   const result = await build({entryPoints:['src/main.jsx'],bundle:true,write:false,format:'iife',jsx:'automatic',loader:{'.css':'empty'}});
   const dom = new JSDOM('<main id="root"></main>', {url:'http://tauri.localhost/index.html?window=captions',runScripts:'outside-only',pretendToBeVisual:true});
   t.after(() => dom.window.close());
@@ -93,6 +96,7 @@ test('compact overlay rolls new sentences and retains captions through polling f
   const scrolls = [];
   let hidden = false;
   let failPoll = true;
+  let background = 'translucent';
   dom.window.TextEncoder = TextEncoder;
   const element = dom.window.HTMLElement.prototype;
   Object.defineProperty(element, 'clientHeight', {get:() => 40});
@@ -102,17 +106,20 @@ test('compact overlay rolls new sentences and retains captions through polling f
     commands.push(name);
     if (name === 'desktop_poll') {
       if (failPoll) throw new Error('temporary IPC interruption');
-      return {state:'listening',epoch,events,can_start:false};
+      return {state:'listening',epoch,events,can_start:false,background};
     }
   }},window:{getCurrentWindow:() => ({hide:async () => { hidden = true; }})}};
   dom.window.eval(result.outputFiles[0].text);
   await new Promise(resolve => setTimeout(resolve,100));
   const overlay = dom.window.document.querySelector('.captions-window');
+  assert.ok(overlay.classList.contains('background-translucent'));
   assert.doesNotMatch(overlay.textContent, /状态暂不可用/);
   await new Promise(resolve => setTimeout(resolve,480));
   assert.match(overlay.textContent, /状态暂不可用/);
   failPoll = false;
+  background = 'transparent';
   await new Promise(resolve => setTimeout(resolve,300));
+  assert.ok(overlay.classList.contains('background-transparent'));
   assert.doesNotMatch(overlay.textContent, /状态暂不可用/);
   assert.deepEqual([...overlay.querySelectorAll('.overlay-source p')].map(node => node.textContent), ['旧原文', '最新原文']);
   assert.deepEqual([...overlay.querySelectorAll('.overlay-translation p')].map(node => node.textContent), ['旧译文', '最新译文']);
@@ -205,8 +212,10 @@ test('listener uses the verified configuration and shows the runtime failure', a
   const dom = new JSDOM('<main id="root"></main>', {url:'http://tauri.localhost/index.html',runScripts:'outside-only',pretendToBeVisual:true});
   t.after(() => dom.window.close());
   let started;
+  let display;
   const verified = {workspace:'example-workspace',region:'beijing',source:'ja',target:null};
   dom.window.__TAURI__={core:{invoke:async (name, args) => {
+    if (name === 'set_display') { display = args; return null; }
     if (name === 'desktop_poll') return started
       ? {state:'error',events:[],can_start:true,listening_error:'audio_service'}
       : {state:'stopped',epoch:'verify-epoch',events:[],can_start:true,is_verify:true,verified_config:verified};
@@ -214,6 +223,11 @@ test('listener uses the verified configuration and shows the runtime failure', a
   }}};
   dom.window.eval(result.outputFiles[0].text);
   await new Promise(resolve => setTimeout(resolve,100));
+  const opacity = dom.window.document.querySelector('.preferences label:last-child select');
+  assert.equal(opacity.value, 'translucent');
+  opacity.value = 'transparent';
+  opacity.dispatchEvent(new dom.window.Event('change', {bubbles:true}));
+  assert.deepEqual({...display}, {fontSize:'medium',background:'transparent'});
   [...dom.window.document.querySelectorAll('button')].find(item => item.textContent === '开始监听').click();
   await new Promise(resolve => setTimeout(resolve,300));
   assert.deepEqual({...started}, verified);
